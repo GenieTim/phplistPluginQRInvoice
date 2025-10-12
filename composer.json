@@ -1,0 +1,36 @@
+{
+    "name": "timbernhard/phplist-qrinvoice-plugin",
+    "description": "Swiss QR Invoice plugin for phpList - enables sending QR bills in newsletters",
+    "type": "phplist-plugin",
+    "keywords": ["phplist", "plugin", "qr-bill", "invoice", "switzerland"],
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Tim Bernhard",
+            "email": "tim@example.com"
+        }
+    ],
+    "require": {
+        "php": ">=7.4",
+        "sprain/swiss-qr-bill": "^4.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "QRInvoicePlugin\\": "lib/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "QRInvoicePlugin\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}
