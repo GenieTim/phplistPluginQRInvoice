@@ -91,7 +91,7 @@ try {
 // Test 4: Shortcode Processing
 echo "\nTest 4: Shortcode Processing\n";
 try {
-    $processor = new QRBillProcessor($plugin);
+        $processor = new QRInvoicePlugin\QRBillProcessor($plugin);
     echo "✅ QR Bill Processor initialized\n";
     
     $testContent = 'Invoice: [QRBILL amount="50.00" message="Test payment"]';
