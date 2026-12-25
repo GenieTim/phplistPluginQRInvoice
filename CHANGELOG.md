@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Support sprain/swiss-qr-bill 5 in addition to version 4
+- Use structured addresses in the QR code; combined addresses are no longer allowed since November 2025
+- Leave the debtor blank if the subscriber has no postal code or city, instead of failing
+
 ## Version 1.0.0 (2025-10-12)
 
 ### Initial Release

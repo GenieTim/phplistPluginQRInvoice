@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHP ${{ matrix.php }}, swiss-qr-bill ${{ matrix.swiss-qr-bill }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.1', swiss-qr-bill: '^4.0' }
+          - { php: '8.1', swiss-qr-bill: '^5.6' }
+          - { php: '8.4', swiss-qr-bill: '^4.0' }
+          - { php: '8.6', swiss-qr-bill: '^5.6' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, dom, intl, mbstring
+          coverage: none
+      - run: composer validate --no-check-publish
+      - run: composer update --no-interaction --no-progress --with "sprain/swiss-qr-bill:${{ matrix.swiss-qr-bill }}"
+      - run: vendor/bin/phpunit
