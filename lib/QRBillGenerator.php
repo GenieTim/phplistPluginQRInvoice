@@ -4,10 +4,10 @@ namespace QRInvoicePlugin;
 
 use Sprain\SwissQrBill\QrBill;
 use Sprain\SwissQrBill\DataGroup\Element\AdditionalInformation;
-use Sprain\SwissQrBill\DataGroup\Element\CombinedAddress;
 use Sprain\SwissQrBill\DataGroup\Element\CreditorInformation;
 use Sprain\SwissQrBill\DataGroup\Element\PaymentAmountInformation;
 use Sprain\SwissQrBill\DataGroup\Element\PaymentReference;
+use Sprain\SwissQrBill\DataGroup\Element\StructuredAddress;
 use Sprain\SwissQrBill\Reference\RfCreditorReferenceGenerator;
 use Sprain\SwissQrBill\PaymentPart\Output\HtmlOutput\HtmlOutput;
 use Sprain\SwissQrBill\PaymentPart\Output\PdfOutput\PdfOutput;
@@ -80,10 +80,11 @@ class QRBillGenerator
             }
 
             // Create creditor information
-            $creditor = CombinedAddress::create(
+            $creditor = $this->createAddress(
                 $this->config['creditor_name'],
                 $creditorAddressLine1,
-                $this->config['creditor_postal_code'] . ' ' . $this->config['creditor_city'],
+                $this->config['creditor_postal_code'],
+                $this->config['creditor_city'],
                 $this->config['creditor_country']
             );
 
@@ -156,20 +157,10 @@ class QRBillGenerator
             $city = $this->extractCity($userdata);
             $country = $this->extractCountry($userdata);
 
-            // Only create debtor if we have at least name and some address info
-            if (!empty($name) && (!empty($addressLine1) || !empty($city))) {
-                $addressLine2 = $postalCode . ' ' . $city;
-                if (empty(trim($addressLine2))) {
-                    $addressLine2 = '';
-                }
-
-                $debtor = CombinedAddress::create(
-                    trim($name),
-                    $addressLine1,
-                    $addressLine2,
-                    strtoupper($country)
-                );
-                return $debtor;
+            // Structured addresses require a postal code and a city. Without them, the debtor
+            // is left blank on the bill, to be filled in by hand.
+            if (!empty($name) && !empty($postalCode) && !empty($city)) {
+                return $this->createAddress($name, $addressLine1, $postalCode, $city, $country);
             }
 
             return null;
@@ -180,6 +171,32 @@ class QRBillGenerator
             error_log('[QRInvoicePlugin] Fatal error creating debtor: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Create a structured address, the only address type allowed in QR bills since November 2025
+     *
+     * A trailing building number is split off the street where it can be recognised;
+     * otherwise, it stays part of the street.
+     */
+    private function createAddress($name, $street, $postalCode, $city, $country)
+    {
+        $name = trim($name);
+        $street = trim($street);
+        $postalCode = trim($postalCode);
+        $city = trim($city);
+
+        if ($street === '') {
+            return StructuredAddress::createWithoutStreet($name, $postalCode, $city, $country);
+        }
+
+        $buildingNumber = null;
+        if (preg_match('/^(.*\pL.*?)\s+(\d+\s?[a-z]?)$/iu', $street, $matches)) {
+            $street = $matches[1];
+            $buildingNumber = $matches[2];
+        }
+
+        return StructuredAddress::createWithStreet($name, $street, $buildingNumber, $postalCode, $city, $country);
     }
 
     /**
@@ -478,12 +495,10 @@ class QRBillGenerator
         if ($debtor) {
             $output .= "Debtor:\n";
             $output .= $debtor->getName() . "\n";
-            if ($debtor->getAddressLine1()) {
-                $output .= $debtor->getAddressLine1() . "\n";
+            if ($debtor->getStreet()) {
+                $output .= trim($debtor->getStreet() . ' ' . $debtor->getBuildingNumber()) . "\n";
             }
-            if ($debtor->getAddressLine2()) {
-                $output .= $debtor->getAddressLine2() . "\n";
-            }
+            $output .= $debtor->getPostalCode() . ' ' . $debtor->getCity() . "\n";
             $output .= $debtor->getCountry() . "\n\n";
         }
         
